@@ -1,0 +1,2585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LifePocket Connect — LifePocket PH</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            forest: {
+              50: '#f0f7f2',
+              100: '#d9ece0',
+              200: '#b6d9c3',
+              600: '#2d6a4f',
+              700: '#23533e',
+              800: '#1b4332',
+              900: '#133024'
+            },
+            cream: {
+              50: '#fcfbf7',
+              100: '#f6f4ec',
+              200: '#ebe7da',
+              300: '#dcd6c3'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <!-- React 18 & Babel Standalone -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #ebe7da;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); opacity: 0.7; }
+      70% { transform: scale(1.35); opacity: 0; }
+      100% { transform: scale(1.35); opacity: 0; }
+    }
+    .animate-pulse-ring {
+      animation: pulseRing 2s infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center items-start sm:items-center sm:py-4">
+  <div id="root" class="w-full flex justify-center"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    const STORAGE_KEY = 'lifepocket_connect_v4';
+
+    const DEFAULT_CATEGORIES = [
+      'Senior',
+      'Travel',
+      'Work',
+      'School',
+      'Parent',
+      'Little One',
+      'Night Shift',
+      'Medical'
+    ];
+
+    const BLOOD_TYPE_OPTIONS = [
+      'Unknown',
+      'O+',
+      'O-',
+      'A+',
+      'A-',
+      'B+',
+      'B-',
+      'AB+',
+      'AB-'
+    ];
+
+    const SHOP_PRODUCTS = [
+      {
+        id: 'prod-school',
+        name: 'School Kit Pouch',
+        category: 'School',
+        price: 499,
+        emoji: '🎒',
+        desc: 'Compact everyday student safety kit with QR ID tag & emergency card.'
+      },
+      {
+        id: 'prod-work',
+        name: 'Work & Commute Kit',
+        category: 'Work',
+        price: 699,
+        emoji: '💼',
+        desc: 'Sleek commuter organizer with trauma bandages, meds & encrypted QR tag.'
+      },
+      {
+        id: 'prod-senior',
+        name: 'Senior Care Pouch',
+        category: 'Senior',
+        price: 749,
+        emoji: '🩺',
+        desc: 'High-visibility medical pouch for maintenance meds, BP log & QR tag.'
+      },
+      {
+        id: 'prod-night',
+        name: 'Night Shift Safety Kit',
+        category: 'Night Shift',
+        price: 899,
+        emoji: '🌙',
+        desc: 'Reflective pouch with personal alarm whistle, first-aid & QR SOS tag.'
+      },
+      {
+        id: 'prod-family',
+        name: 'Family Bundle (4 Pouches)',
+        category: 'Travel',
+        price: 2999,
+        emoji: '🏡',
+        desc: 'Complete 4-member circle pack with custom embroidered name patches.'
+      },
+      {
+        id: 'prod-refill',
+        name: 'Supply Refill Pack (Refresh)',
+        category: 'Medical',
+        price: 299,
+        emoji: '🩹',
+        desc: 'Restock sterile gauze, antiseptic wipes, bandages & expiry labels.'
+      }
+    ];
+
+    const INITIAL_STATE = {
+      categories: DEFAULT_CATEGORIES,
+      members: [
+        {
+          id: 'mem-1',
+          name: 'Mama',
+          category: 'Work',
+          statusType: 'safe',
+          statusLine1: 'Active • Safe',
+          statusLine2: 'Check-in complete',
+          bloodType: 'O+',
+          allergies: 'None',
+          contact: '+63 917 555 0101',
+          notes: 'Carries Work Kit in tote bag. Primary circle admin.',
+          avatarBg: 'bg-emerald-100 text-forest-800',
+          emoji: '👩🏻'
+        },
+        {
+          id: 'mem-2',
+          name: 'Jemimah',
+          category: 'Travel',
+          statusType: 'pending',
+          statusLine1: 'Safe Arrival: On Commute',
+          statusLine2: 'Check-in in 24m',
+          bloodType: 'A+',
+          allergies: 'Penicillin',
+          contact: '+63 917 555 0102',
+          notes: 'MRT/EDSA daily commuter. Auto-alert enabled if timer expires.',
+          avatarBg: 'bg-amber-100 text-amber-800',
+          emoji: '👩🏽'
+        },
+        {
+          id: 'mem-3',
+          name: 'Lolo',
+          category: 'Senior',
+          statusType: 'away',
+          statusLine1: 'Last checked in 2h ago',
+          statusLine2: 'Morning meds taken',
+          bloodType: 'B+',
+          allergies: 'Aspirin • Hypertension',
+          contact: '+63 917 555 0103',
+          notes: 'Takes Losartan 50mg every 8:00 AM. Keep Senior Pouch in jacket.',
+          avatarBg: 'bg-sky-100 text-sky-800',
+          emoji: '👴🏽'
+        },
+        {
+          id: 'mem-4',
+          name: 'Ben',
+          category: 'School',
+          statusType: 'safe',
+          statusLine1: 'At school, check-in confirmed',
+          statusLine2: 'Dismissal at 4:30 PM',
+          bloodType: 'O-',
+          allergies: 'Peanuts (Carries EpiPen)',
+          contact: '+63 917 555 0104',
+          notes: 'School Pouch clipped inside main backpack compartment.',
+          avatarBg: 'bg-indigo-100 text-indigo-800',
+          emoji: '👦🏽'
+        }
+      ],
+      alerts: [
+        {
+          id: 'sos-1',
+          pouchId: 'LP-8K4M',
+          memberId: 'mem-4',
+          memberName: 'Ben',
+          category: 'School',
+          reason: 'Needs Medical Assistance',
+          reportedAgo: 'Reported 3 mins ago',
+          zone: 'Ortigas Center • Safe Approximate Zone (300m radius)',
+          note: 'School clinic nurse scanned QR tag on Ben’s backpack pouch.',
+          resolved: false,
+          coordinated: false
+        }
+      ],
+      kits: [
+        {
+          id: 'kit-1',
+          pouchId: 'LP-4S9R',
+          ownerId: 'mem-3',
+          ownerName: 'Lolo',
+          category: 'Senior',
+          emoji: '🩺',
+          qrActive: true,
+          summary: 'Expiry Reminders (Meds, supplies) • Kit Check overdue',
+          modules: [
+            { id: 'm-1', name: 'Maintenance Meds Pill Case (7-Day)', status: 'Verified', checked: true, warning: false },
+            { id: 'm-2', name: 'Blood Pressure & Emergency Card', status: 'Updated', checked: true, warning: false },
+            { id: 'm-3', name: 'Sterile Antiseptic & Gauze Pack', status: 'Expires in 5d', checked: false, warning: true }
+          ]
+        },
+        {
+          id: 'kit-2',
+          pouchId: 'LP-2W7M',
+          ownerId: 'mem-1',
+          ownerName: 'Mama',
+          category: 'Work',
+          emoji: '💼',
+          qrActive: true,
+          summary: '100% Complete • 3 modules',
+          modules: [
+            { id: 'm-4', name: 'Core First Aid & Bandage Module', status: '100% Stocked', checked: true, warning: false },
+            { id: 'm-5', name: 'Pain Relief & Hydration Salts', status: '100% Stocked', checked: true, warning: false },
+            { id: 'm-6', name: 'Encrypted QR Tag & Contact Card', status: 'Active', checked: true, warning: false }
+          ]
+        },
+        {
+          id: 'kit-3',
+          pouchId: 'LP-8K4M',
+          ownerId: 'mem-4',
+          ownerName: 'Ben',
+          category: 'School',
+          emoji: '🎒',
+          qrActive: true,
+          summary: '2 refills recommended • EpiPen verified',
+          modules: [
+            { id: 'm-7', name: 'Allergy EpiPen & Antihistamine', status: 'Verified', checked: true, warning: false },
+            { id: 'm-8', name: 'Adhesive Bandages & Alcohol Prep', status: 'Low Stock', checked: false, warning: true },
+            { id: 'm-9', name: 'Mini Emergency Whistle & Flashlight', status: 'Ready', checked: true, warning: false }
+          ]
+        },
+        {
+          id: 'kit-4',
+          pouchId: 'LP-1L3B',
+          ownerId: 'mem-2',
+          ownerName: 'Jemimah',
+          category: 'Little One',
+          emoji: '🧸',
+          qrActive: true,
+          summary: 'Caregiver use only • Ready for weekend trip',
+          modules: [
+            { id: 'm-10', name: 'Pediatric Fever Patch & Thermometer', status: '100% Stocked', checked: true, warning: false },
+            { id: 'm-11', name: 'Gentle Wipes & Sanitizer Spray', status: '100% Stocked', checked: true, warning: false }
+          ]
+        }
+      ],
+      checkInHistory: [
+        { id: 'ch-1', memberName: 'Mama', status: "I'm safe", detail: 'Arrived at Ortigas Office', time: '08:15 AM' },
+        { id: 'ch-2', memberName: 'Ben', status: "I'm safe", detail: 'At school, check-in confirmed', time: '07:42 AM' },
+        { id: 'ch-3', memberName: 'Lolo', status: 'Morning Check', detail: 'Verified at home (Pasig)', time: '07:10 AM' }
+      ],
+      privacy: {
+        noPublicLocation: true,
+        rateLimits: true,
+        revocableTags: true,
+        encryptedStorage: true
+      }
+    };
+
+    function loadInitialData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return INITIAL_STATE;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.members) || !Array.isArray(parsed.kits)) {
+          return INITIAL_STATE;
+        }
+        return {
+          ...INITIAL_STATE,
+          ...parsed,
+          categories: Array.isArray(parsed.categories) && parsed.categories.length > 0
+            ? parsed.categories
+            : DEFAULT_CATEGORIES
+        };
+      } catch (err) {
+        return INITIAL_STATE;
+      }
+    }
+
+    function formatTimeNow() {
+      const now = new Date();
+      return now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    /* Clean Inline SVG Icons */
+    function Icon({ name, className = 'w-5 h-5' }) {
+      switch (name) {
+        case 'shield':
+          return (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              <path d="M12 8.5c-1.1-1.3-3-1.1-3.8.3-.7 1.2-.2 2.8 1.2 3.9L12 15l2.6-2.3c1.4-1.1 1.9-2.7 1.2-3.9-.8-1.4-2.7-1.6-3.8-.3z" fill="currentColor" stroke="none" />
+            </svg>
+          );
+        case 'qr':
+          return (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <rect x="3" y="3" width="7" height="7" rx="1" />
+              <rect x="14" y="3" width="7" height="7" rx="1" />
+              <rect x="3" y="14" width="7" height="7" rx="1" />
+              <path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 20h2M20 14v2" />
+            </svg>
+          );
+        case 'bell':
+          return (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+              <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+            </svg>
+          );
+        case 'home':
+          return (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V9.5z" />
+            </svg>
+          );
+        case 'sos':
+          return (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 8v4M12 16h.01" />
+            </svg>
+          );
+        case 'kit':
+          return (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <rect x="3" y="7" width="18" height="14" rx="2" />
+              <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M12 11v6M9 14h6" />
+            </svg>
+          );
+        case 'plan':
+          return (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M9 11l3 3L22 4" />
+              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+            </svg>
+          );
+        case 'edit':
+          return (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+            </svg>
+          );
+        case 'trash':
+          return (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <polyline points="3 6 5 6 21 6" />
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+              <path d="M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+            </svg>
+          );
+        case 'plus':
+          return (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          );
+        case 'x':
+          return (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+              <path d="M18 6L6 18M6 6l12 12" />
+            </svg>
+          );
+        case 'check':
+          return (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+          );
+        case 'chevron':
+          return (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          );
+        case 'pin':
+          return (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+              <circle cx="12" cy="10" r="3" />
+            </svg>
+          );
+        case 'phone':
+          return (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
+            </svg>
+          );
+        case 'clock':
+          return (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <circle cx="12" cy="12" r="10" />
+              <polyline points="12 6 12 12 16 14" />
+            </svg>
+          );
+        case 'lock':
+          return (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <rect x="3" y="11" width="18" height="11" rx="2" />
+              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+            </svg>
+          );
+        default:
+          return null;
+      }
+    }
+
+    /* Reusable Category Dropdown with Select, Auto-Add & Delete */
+    function CategoryDropdown({
+      categories,
+      value,
+      onChange,
+      onAddCategory,
+      onDeleteCategory,
+      label = 'Kit / Pouch Category'
+    }) {
+      const [open, setOpen] = useState(false);
+      const [newCatInput, setNewCatInput] = useState('');
+      const containerRef = useRef(null);
+
+      useEffect(() => {
+        function handleOutside(e) {
+          if (containerRef.current && !containerRef.current.contains(e.target)) {
+            setOpen(false);
+          }
+        }
+        document.addEventListener('mousedown', handleOutside);
+        return () => document.removeEventListener('mousedown', handleOutside);
+      }, []);
+
+      const handleCreate = () => {
+        const trimmed = newCatInput.trim();
+        if (!trimmed) return;
+        const added = onAddCategory(trimmed);
+        if (added) {
+          onChange(added);
+          setNewCatInput('');
+          setOpen(false);
+        }
+      };
+
+      return (
+        <div ref={containerRef} className="relative">
+          <label className="block text-[11px] font-bold text-slate-600 mb-1">{label}</label>
+          <button
+            type="button"
+            onClick={() => setOpen(prev => !prev)}
+            className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-white border border-cream-300 text-xs font-bold text-slate-800 hover:border-forest-600 transition"
+          >
+            <span className="flex items-center gap-2">
+              <span className="px-2 py-0.5 rounded-md bg-forest-50 text-forest-800 border border-forest-200 text-[11px]">
+                {value} Kit
+              </span>
+            </span>
+            <Icon name="chevron" className={`w-4 h-4 text-slate-500 transition-transform ${open ? 'rotate-180' : ''}`} />
+          </button>
+
+          {open && (
+            <div className="mt-1.5 w-full rounded-2xl bg-white border border-cream-300 shadow-xl p-2 z-30">
+              {/* Auto-Add New Category Row */}
+              <div className="flex items-center gap-1.5 pb-2 mb-1.5 border-b border-cream-200">
+                <input
+                  type="text"
+                  value={newCatInput}
+                  onChange={(e) => setNewCatInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleCreate();
+                    }
+                  }}
+                  placeholder="Type new category (e.g. Pet, Gym)..."
+                  className="flex-1 px-2.5 py-1.5 rounded-lg bg-cream-50 border border-cream-300 text-xs text-slate-800 focus:outline-none focus:border-forest-600"
+                />
+                <button
+                  type="button"
+                  onClick={handleCreate}
+                  className="px-2.5 py-1.5 rounded-lg bg-forest-800 text-white text-[11px] font-bold hover:bg-forest-700 shrink-0"
+                >
+                  + Add
+                </button>
+              </div>
+
+              {/* Selectable & Deletable Options */}
+              <div className="max-h-40 overflow-y-auto space-y-1">
+                {categories.map(cat => {
+                  const isSelected = cat === value;
+                  return (
+                    <div
+                      key={cat}
+                      className={`flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs transition ${
+                        isSelected ? 'bg-forest-50 text-forest-900 font-bold' : 'hover:bg-cream-100 text-slate-700'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onChange(cat);
+                          setOpen(false);
+                        }}
+                        className="flex-1 text-left flex items-center gap-2 py-0.5"
+                      >
+                        <span className={`w-2 h-2 rounded-full ${isSelected ? 'bg-forest-700' : 'bg-slate-300'}`} />
+                        <span>{cat}</span>
+                      </button>
+
+                      {categories.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onDeleteCategory(cat);
+                          }}
+                          title={`Delete ${cat}`}
+                          className="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
+                        >
+                          <Icon name="trash" className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    /* Main Application */
+    function App() {
+      const [appData, setAppData] = useState(loadInitialData);
+      const [activeTab, setActiveTab] = useState('circle');
+      const [kitsSubTab, setKitsSubTab] = useState('pouches');
+      const [expandedKitId, setExpandedKitId] = useState('kit-1');
+
+      // Modals: null | 'profile' | 'addMember' | 'checkin' | 'panic' | 'meeting' | 'stranger' | 'activatePouch' | 'checkout'
+      const [activeModal, setActiveModal] = useState(null);
+      const [selectedMemberId, setSelectedMemberId] = useState(null);
+      const [startInEditMode, setStartInEditMode] = useState(false);
+
+      // 2-tap remove confirmation & Undo state
+      const [pendingDeleteId, setPendingDeleteId] = useState(null);
+      const [undoBackup, setUndoBackup] = useState(null);
+
+      // Toast notification
+      const [toast, setToast] = useState(null);
+
+      // Shop checkout selection
+      const [selectedProduct, setSelectedProduct] = useState(SHOP_PRODUCTS[0]);
+
+      // Safe Arrival Timer state (24 minutes = 1440 seconds)
+      const [timerSeconds, setTimerSeconds] = useState(24 * 60);
+      const [timerRunning, setTimerRunning] = useState(true);
+
+      // Save to localStorage safely
+      useEffect(() => {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+        } catch (err) {
+          // Ignore storage quota / iframe restrictions
+        }
+      }, [appData]);
+
+      // Safe Arrival countdown interval
+      useEffect(() => {
+        if (!timerRunning) return;
+        const interval = setInterval(() => {
+          setTimerSeconds(prev => {
+            if (prev <= 1) {
+              setTimerRunning(false);
+              return 0;
+            }
+            return prev - 1;
+          });
+        }, 1000);
+        return () => clearInterval(interval);
+      }, [timerRunning]);
+
+      const triggerToast = (message, tone = 'green') => {
+        setToast({ id: Date.now(), message, tone });
+      };
+
+      useEffect(() => {
+        if (!toast) return;
+        const t = setTimeout(() => setToast(null), 4000);
+        return () => clearTimeout(t);
+      }, [toast]);
+
+      const activeAlerts = appData.alerts.filter(a => !a.resolved);
+      const selectedMember = appData.members.find(m => m.id === selectedMemberId) || null;
+
+      /* Category Handlers (Select, Auto-Add, Delete) */
+      const handleAddCategory = (rawName) => {
+        const clean = rawName.trim();
+        if (!clean) return null;
+        const existing = appData.categories.find(c => c.toLowerCase() === clean.toLowerCase());
+        if (existing) {
+          triggerToast(`"${existing}" selected.`);
+          return existing;
+        }
+        setAppData(prev => ({
+          ...prev,
+          categories: [...prev.categories, clean]
+        }));
+        triggerToast(`Added "${clean}" category!`);
+        return clean;
+      };
+
+      const handleDeleteCategory = (catToDelete) => {
+        if (appData.categories.length <= 1) {
+          triggerToast('At least 1 category is required.', 'amber');
+          return;
+        }
+        const remaining = appData.categories.filter(c => c !== catToDelete);
+        const fallback = remaining[0];
+        setAppData(prev => ({
+          ...prev,
+          categories: remaining,
+          members: prev.members.map(m => (m.category === catToDelete ? { ...m, category: fallback } : m)),
+          kits: prev.kits.map(k => (k.category === catToDelete ? { ...k, category: fallback } : k))
+        }));
+        triggerToast(`Deleted "${catToDelete}" category.`, 'amber');
+      };
+
+      /* Member CRUD Handlers */
+      const handleSaveMember = (updated) => {
+        setAppData(prev => ({
+          ...prev,
+          members: prev.members.map(m => (m.id === updated.id ? updated : m)),
+          kits: prev.kits.map(k =>
+            k.ownerId === updated.id
+              ? { ...k, ownerName: updated.name, category: updated.category }
+              : k
+          )
+        }));
+        setActiveModal(null);
+        triggerToast(`Updated ${updated.name}'s profile!`);
+      };
+
+      const handleAddMember = (newInput) => {
+        const newId = 'mem-' + Date.now();
+        const cat = newInput.category || appData.categories[0] || 'Work';
+        const resolvedBlood = newInput.bloodType || 'Unknown';
+        const newMember = {
+          id: newId,
+          name: newInput.name.trim(),
+          category: cat,
+          statusType: 'safe',
+          statusLine1: 'Active • Safe',
+          statusLine2: 'Just joined Family Circle',
+          bloodType: resolvedBlood,
+          allergies: newInput.allergies.trim() || 'None',
+          contact: newInput.contact.trim() || '+63 917 555 0199',
+          notes: newInput.notes.trim() || 'Added to private consent-based Family Circle.',
+          avatarBg: 'bg-emerald-100 text-forest-800',
+          emoji: '🧑🏽'
+        };
+
+        const newKits = [...appData.kits];
+        if (newInput.autoLinkPouch) {
+          const pouchCode = 'LP-' + Math.floor(1000 + Math.random() * 8999);
+          newKits.unshift({
+            id: 'kit-' + Date.now(),
+            pouchId: pouchCode,
+            ownerId: newId,
+            ownerName: newMember.name,
+            category: cat,
+            emoji: '🎒',
+            qrActive: true,
+            summary: `100% Complete • Blood Type: ${resolvedBlood}`,
+            modules: [
+              { id: 'mod-' + Date.now() + '1', name: 'Core First Aid & Trauma Module', status: '100% Stocked', checked: true, warning: false },
+              { id: 'mod-' + Date.now() + '2', name: `Emergency QR Tag (Blood: ${resolvedBlood})`, status: 'Active', checked: true, warning: false }
+            ]
+          });
+        }
+
+        setAppData(prev => ({
+          ...prev,
+          members: [...prev.members, newMember],
+          kits: newKits
+        }));
+        setActiveModal(null);
+        triggerToast(`${newMember.name} added to Family Circle!`);
+      };
+
+      const handleRequestRemoveMember = (member) => {
+        if (pendingDeleteId !== member.id) {
+          setPendingDeleteId(member.id);
+          return;
+        }
+        // Perform safe removal with Undo snapshot
+        setUndoBackup({
+          members: appData.members,
+          kits: appData.kits,
+          removedName: member.name
+        });
+        setAppData(prev => ({
+          ...prev,
+          members: prev.members.filter(m => m.id !== member.id),
+          kits: prev.kits.filter(k => k.ownerId !== member.id)
+        }));
+        setPendingDeleteId(null);
+        if (selectedMemberId === member.id) {
+          setActiveModal(null);
+          setSelectedMemberId(null);
+        }
+      };
+
+      const handleUndoRemove = () => {
+        if (!undoBackup) return;
+        setAppData(prev => ({
+          ...prev,
+          members: undoBackup.members,
+          kits: undoBackup.kits
+        }));
+        triggerToast(`Restored ${undoBackup.removedName}!`);
+        setUndoBackup(null);
+      };
+
+      /* Check-in & SOS Handlers */
+      const handleSendCheckIn = ({ memberId, statusLabel, shareLocation }) => {
+        const target = appData.members.find(m => m.id === memberId) || appData.members[0];
+        if (!target) return;
+        const timeStr = formatTimeNow();
+        const detail = `${statusLabel}${shareLocation ? ' • One-time GPS ping shared' : ''}`;
+
+        setAppData(prev => ({
+          ...prev,
+          members: prev.members.map(m =>
+            m.id === target.id
+              ? {
+                  ...m,
+                  statusType: statusLabel === 'Delayed' ? 'pending' : 'safe',
+                  statusLine1: `${statusLabel} • ${timeStr}`,
+                  statusLine2: shareLocation ? 'Quick location ping attached' : 'Check-in confirmed'
+                }
+              : m
+          ),
+          checkInHistory: [
+            { id: 'ch-' + Date.now(), memberName: target.name, status: statusLabel, detail, time: timeStr },
+            ...prev.checkInHistory
+          ]
+        }));
+        setActiveModal(null);
+        triggerToast(`${target.name} sent check-in: "${statusLabel}"`);
+      };
+
+      const handleTriggerPanic = (senderName, note) => {
+        const newAlert = {
+          id: 'sos-' + Date.now(),
+          pouchId: 'CIRCLE-SOS',
+          memberId: appData.members[0]?.id || 'mem-1',
+          memberName: senderName,
+          category: 'Emergency',
+          reason: 'SOS Panic Broadcast Triggered',
+          reportedAgo: 'Just now',
+          zone: 'Pasig / Ortigas Corridor • Approximate Safe Zone',
+          note: note || 'Manual panic button pressed inside Family Circle.',
+          resolved: false,
+          coordinated: false
+        };
+        setAppData(prev => ({
+          ...prev,
+          alerts: [newAlert, ...prev.alerts]
+        }));
+        setActiveModal(null);
+        setActiveTab('sos');
+        triggerToast('SOS Panic Broadcast sent to Family Circle!', 'red');
+      };
+
+      const handleStrangerSubmit = ({ kitId, requestType, note }) => {
+        const kit = appData.kits.find(k => k.id === kitId) || appData.kits[0];
+        if (!kit) return;
+        if (!kit.qrActive) {
+          triggerToast('This QR tag was revoked by the family owner.', 'amber');
+          return;
+        }
+        const reasonMap = {
+          Medical: 'Needs Medical Assistance',
+          'Lost Pouch': 'Found Lost LifePocket Pouch',
+          'Call Family': 'Passerby Requesting Family Callback',
+          Other: 'Urgent Assistance Requested'
+        };
+        const newAlert = {
+          id: 'sos-' + Date.now(),
+          pouchId: kit.pouchId,
+          memberId: kit.ownerId,
+          memberName: kit.ownerName,
+          category: kit.category,
+          reason: reasonMap[requestType] || requestType,
+          reportedAgo: 'Just now (QR Scan)',
+          zone: 'Verified Scan Zone • Approximate Radius Only',
+          note: note.trim() || `Anonymous passerby selected "${requestType}" on ${kit.ownerName}'s pouch.`,
+          resolved: false,
+          coordinated: false
+        };
+        setAppData(prev => ({
+          ...prev,
+          alerts: [newAlert, ...prev.alerts]
+        }));
+        setActiveModal(null);
+        setActiveTab('sos');
+        triggerToast(`SOS Push Alert: ${kit.ownerName}'s ${kit.category} Pouch scanned!`, 'red');
+      };
+
+      const handleResolveAlert = (alertId) => {
+        setAppData(prev => ({
+          ...prev,
+          alerts: prev.alerts.map(a => (a.id === alertId ? { ...a, resolved: true } : a))
+        }));
+        triggerToast('Alert acknowledged & member marked safe.');
+      };
+
+      const handleCoordinateAlert = (alertId) => {
+        setAppData(prev => ({
+          ...prev,
+          alerts: prev.alerts.map(a => (a.id === alertId ? { ...a, coordinated: true } : a))
+        }));
+        triggerToast('Circle notified: Coordinating response now.');
+      };
+
+      /* Kit & Pouch Handlers */
+      const handleToggleModule = (kitId, modId) => {
+        setAppData(prev => ({
+          ...prev,
+          kits: prev.kits.map(k => {
+            if (k.id !== kitId) return k;
+            return {
+              ...k,
+              modules: k.modules.map(mod =>
+                mod.id === modId ? { ...mod, checked: !mod.checked } : mod
+              )
+            };
+          })
+        }));
+      };
+
+      const handleToggleQrStatus = (kitId) => {
+        setAppData(prev => ({
+          ...prev,
+          kits: prev.kits.map(k => {
+            if (k.id !== kitId) return k;
+            const nextState = !k.qrActive;
+            triggerToast(
+              nextState
+                ? `QR Tag ${k.pouchId} activated!`
+                : `QR Tag ${k.pouchId} revoked (scans blocked).`,
+              nextState ? 'green' : 'amber'
+            );
+            return { ...k, qrActive: nextState };
+          })
+        }));
+      };
+
+      const handleActivateNewPouch = ({ memberId, category, pouchId, bloodType }) => {
+        const member = appData.members.find(m => m.id === memberId) || appData.members[0];
+        if (!member) {
+          triggerToast('Please add a family member first.', 'amber');
+          return;
+        }
+        const resolvedBlood = bloodType || 'Unknown';
+        const newKit = {
+          id: 'kit-' + Date.now(),
+          pouchId,
+          ownerId: member.id,
+          ownerName: member.name,
+          category,
+          emoji: '🎒',
+          qrActive: true,
+          summary: `100% Complete • Blood Type: ${resolvedBlood}`,
+          modules: [
+            { id: 'nm-' + Date.now() + '1', name: 'Core First Aid & Trauma Module', status: '100% Stocked', checked: true, warning: false },
+            { id: 'nm-' + Date.now() + '2', name: `Encrypted Emergency QR Tag (Blood: ${resolvedBlood})`, status: 'Verified', checked: true, warning: false }
+          ]
+        };
+        setAppData(prev => ({
+          ...prev,
+          members: prev.members.map(m =>
+            m.id === member.id ? { ...m, bloodType: resolvedBlood } : m
+          ),
+          kits: [newKit, ...prev.kits]
+        }));
+        setActiveModal(null);
+        triggerToast(`${category} Pouch (${pouchId}) linked to ${member.name}!`);
+      };
+
+      const handleTriggerMissedTimerAlert = () => {
+        const commuter = appData.members.find(m => m.category === 'Travel') || appData.members[0];
+        const name = commuter ? commuter.name : 'Jemimah';
+        const newAlert = {
+          id: 'sos-' + Date.now(),
+          pouchId: 'AUTO-TIMER',
+          memberId: commuter ? commuter.id : 'mem-2',
+          memberName: name,
+          category: commuter ? commuter.category : 'Travel',
+          reason: 'Missed Safe Arrival Check-In Timer',
+          reportedAgo: 'Triggered just now',
+          zone: 'EDSA / Ortigas Commute Route • Last Known Ping',
+          note: `Scheduled Safe Arrival timer expired without confirmation from ${name}.`,
+          resolved: false,
+          coordinated: false
+        };
+        setAppData(prev => ({
+          ...prev,
+          alerts: [newAlert, ...prev.alerts]
+        }));
+        setActiveTab('sos');
+        triggerToast(`Automatic Alert: ${name} missed scheduled arrival!`, 'red');
+      };
+
+      const handleResetDemo = () => {
+        try {
+          localStorage.removeItem(STORAGE_KEY);
+        } catch (err) {}
+        setAppData(INITIAL_STATE);
+        setPendingDeleteId(null);
+        setUndoBackup(null);
+        setTimerSeconds(24 * 60);
+        setTimerRunning(true);
+        triggerToast('Demo data restored to default!');
+      };
+
+      const formatTimer = (secs) => {
+        const m = Math.floor(secs / 60);
+        const s = secs % 60;
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      };
+
+      return (
+        <div className="w-full max-w-[430px] min-h-screen sm:min-h-[820px] sm:max-h-[860px] bg-cream-100 sm:rounded-[36px] sm:shadow-2xl sm:border-[6px] sm:border-slate-900 flex flex-col overflow-hidden relative">
+          {/* Top Brand Header */}
+          <header className="bg-forest-800 text-white px-4 pt-4 pb-3.5 shrink-0 shadow-md">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-forest-700 border border-emerald-400/30 flex items-center justify-center text-emerald-300 shadow-inner">
+                  <Icon name="shield" className="w-5 h-5" />
+                </div>
+                <div>
+                  <h1 className="font-display font-extrabold text-base tracking-tight leading-tight">
+                    LifePocket Connect
+                  </h1>
+                  <p className="text-[11px] text-emerald-200/90 font-medium">
+                    Family Circle • LifePocket PH
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setActiveModal('stranger')}
+                  className="px-2.5 py-1.5 rounded-xl bg-forest-700 hover:bg-forest-600 border border-emerald-300/25 text-[11px] font-bold flex items-center gap-1.5 transition"
+                  title="Simulate Stranger Scanning QR Pouch"
+                >
+                  <Icon name="qr" className="w-3.5 h-3.5 text-emerald-300" />
+                  <span>QR Scan</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('sos')}
+                  className="relative p-2 rounded-xl bg-forest-700 hover:bg-forest-600 transition"
+                  title="SOS Alerts"
+                >
+                  <Icon name="bell" className="w-4 h-4 text-white" />
+                  {activeAlerts.length > 0 && (
+                    <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] font-extrabold flex items-center justify-center shadow">
+                      {activeAlerts.length}
+                    </span>
+                  )}
+                </button>
+              </div>
+            </div>
+          </header>
+
+          {/* Live Toast Banner */}
+          {toast && (
+            <div className="px-4 pt-2.5 shrink-0 z-30">
+              <div
+                className={`px-3.5 py-2.5 rounded-2xl text-xs font-bold shadow-lg flex items-center justify-between gap-2 ${
+                  toast.tone === 'red'
+                    ? 'bg-rose-600 text-white'
+                    : toast.tone === 'amber'
+                    ? 'bg-amber-600 text-white'
+                    : 'bg-forest-900 text-emerald-100'
+                }`}
+              >
+                <span>{toast.message}</span>
+                <button type="button" onClick={() => setToast(null)} className="opacity-80 hover:opacity-100">
+                  <Icon name="x" className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Undo Remove Banner */}
+          {undoBackup && (
+            <div className="px-4 pt-2.5 shrink-0 z-30">
+              <div className="px-3.5 py-2 rounded-2xl bg-slate-900 text-white text-xs flex items-center justify-between shadow-lg">
+                <span>Removed <strong>{undoBackup.removedName}</strong></span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleUndoRemove}
+                    className="px-2.5 py-1 rounded-lg bg-emerald-500 text-slate-950 font-extrabold text-[11px]"
+                  >
+                    Undo
+                  </button>
+                  <button type="button" onClick={() => setUndoBackup(null)} className="text-slate-400">
+                    <Icon name="x" className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Scrollable Main Content */}
+          <main className="flex-1 overflow-y-auto no-scrollbar px-4 py-4 space-y-4">
+            {/* ==================== TAB 1: CIRCLE ==================== */}
+            {activeTab === 'circle' && (
+              <>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h2 className="font-display font-extrabold text-sm text-slate-900">
+                      Family Members ({appData.members.length})
+                    </h2>
+                    <p className="text-[11px] text-slate-500">Tap card for medical profile • Edit or remove anytime</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPendingDeleteId(null);
+                      setActiveModal('addMember');
+                    }}
+                    className="px-3 py-1.5 rounded-xl bg-forest-800 hover:bg-forest-700 text-white text-xs font-bold flex items-center gap-1 shadow-sm transition"
+                  >
+                    <Icon name="plus" className="w-3.5 h-3.5" />
+                    <span>Add Member</span>
+                  </button>
+                </div>
+
+                {/* Family Member Cards */}
+                <div className="space-y-2.5">
+                  {appData.members.length === 0 ? (
+                    <div className="p-6 rounded-2xl bg-white border border-cream-300 text-center space-y-2">
+                      <p className="text-xs font-bold text-slate-700">No family members in your circle yet.</p>
+                      <button
+                        type="button"
+                        onClick={() => setActiveModal('addMember')}
+                        className="px-4 py-2 rounded-xl bg-forest-800 text-white text-xs font-bold"
+                      >
+                        + Add First Family Member
+                      </button>
+                    </div>
+                  ) : (
+                    appData.members.map(member => {
+                      const isConfirmingDelete = pendingDeleteId === member.id;
+                      return (
+                        <div
+                          key={member.id}
+                          className="bg-white rounded-2xl p-3 border border-cream-300 shadow-sm hover:border-forest-600/50 transition flex items-center justify-between gap-2"
+                        >
+                          {/* Clickable Main Info Area */}
+                          <div
+                            onClick={() => {
+                              setPendingDeleteId(null);
+                              setSelectedMemberId(member.id);
+                              setStartInEditMode(false);
+                              setActiveModal('profile');
+                            }}
+                            className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer"
+                          >
+                            <div className={`w-11 h-11 rounded-2xl ${member.avatarBg} flex items-center justify-center text-xl shrink-0 font-bold`}>
+                              {member.emoji}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="font-display font-bold text-sm text-slate-900 truncate">
+                                  {member.name}
+                                </span>
+                                <span className="px-2 py-0.5 rounded-full bg-forest-50 text-forest-800 border border-forest-200 text-[10px] font-bold">
+                                  {member.category} Kit
+                                </span>
+                              </div>
+                              <p className="text-[11px] font-semibold text-emerald-700 truncate mt-0.5">
+                                {member.statusType === 'safe' ? '✓ ' : member.statusType === 'pending' ? '⏱ ' : '• '}
+                                {member.statusLine1}
+                              </p>
+                              <p className="text-[11px] text-slate-500 truncate">
+                                {member.statusLine2} • Blood: <strong className="text-slate-700">{member.bloodType || 'Unknown'}</strong>
+                              </p>
+                            </div>
+                          </div>
+
+                          {/* Direct Inline Edit & Remove Buttons */}
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setPendingDeleteId(null);
+                                setSelectedMemberId(member.id);
+                                setStartInEditMode(true);
+                                setActiveModal('profile');
+                              }}
+                              title="Edit Name & Category"
+                              className="p-2 rounded-xl bg-cream-100 hover:bg-forest-50 text-slate-600 hover:text-forest-800 transition"
+                            >
+                              <Icon name="edit" className="w-3.5 h-3.5" />
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleRequestRemoveMember(member);
+                              }}
+                              title="Remove Member"
+                              className={`px-2 py-2 rounded-xl text-[10px] font-extrabold transition flex items-center gap-1 ${
+                                isConfirmingDelete
+                                  ? 'bg-rose-600 text-white shadow'
+                                  : 'bg-cream-100 hover:bg-rose-50 text-slate-500 hover:text-rose-600'
+                              }`}
+                            >
+                              <Icon name="trash" className="w-3.5 h-3.5" />
+                              {isConfirmingDelete && <span>Confirm?</span>}
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+
+                {/* Quick Actions 2x2 Grid */}
+                <div className="pt-1">
+                  <h3 className="font-display font-extrabold text-sm text-slate-900 mb-2.5">
+                    Quick Actions
+                  </h3>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setActiveModal('checkin')}
+                      className="bg-white p-3.5 rounded-2xl border border-cream-300 hover:border-forest-600 shadow-sm text-left transition flex flex-col gap-2"
+                    >
+                      <div className="w-9 h-9 rounded-xl bg-emerald-100 text-forest-800 flex items-center justify-center">
+                        <Icon name="check" className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <p className="font-display font-bold text-xs text-slate-900">Send Check-In</p>
+                        <p className="text-[10px] text-slate-500 mt-0.5">"I'm safe" / Heading home</p>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setActiveModal('panic')}
+                      className="bg-white p-3.5 rounded-2xl border border-cream-300 hover:border-rose-500 shadow-sm text-left transition flex flex-col gap-2"
+                    >
+                      <div className="w-9 h-9 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center">
+                        <Icon name="sos" className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <p className="font-display font-bold text-xs text-slate-900">SOS Panic Broadcast</p>
+                        <p className="text-[10px] text-slate-500 mt-0.5">Instant circle emergency</p>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setActiveModal('meeting')}
+                      className="bg-white p-3.5 rounded-2xl border border-cream-300 hover:border-forest-600 shadow-sm text-left transition flex flex-col gap-2"
+                    >
+                      <div className="w-9 h-9 rounded-xl bg-sky-100 text-sky-800 flex items-center justify-center">
+                        <Icon name="pin" className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <p className="font-display font-bold text-xs text-slate-900">Shared Meeting Point</p>
+                        <p className="text-[10px] text-slate-500 mt-0.5">Offline rally locations</p>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('plan')}
+                      className="bg-white p-3.5 rounded-2xl border border-cream-300 hover:border-amber-500 shadow-sm text-left transition flex flex-col gap-2"
+                    >
+                      <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center">
+                        <Icon name="plan" className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <p className="font-display font-bold text-xs text-slate-900">Family Emergency Plan</p>
+                        <p className="text-[10px] text-slate-500 mt-0.5">Timers, hotlines & rules</p>
+                      </div>
+                    </button>
+                  </div>
+                </div>
+              </>
+            )}
+
+            {/* ==================== TAB 2: SOS ==================== */}
+            {activeTab === 'sos' && (
+              <>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h2 className="font-display font-extrabold text-sm text-slate-900">
+                      SOS Assistance Center
+                    </h2>
+                    <p className="text-[11px] text-slate-500">Privacy-first QR tag scans & circle alerts</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveModal('stranger')}
+                    className="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold flex items-center gap-1.5 shadow-sm"
+                  >
+                    <Icon name="qr" className="w-3.5 h-3.5" />
+                    <span>Simulate QR Scan</span>
+                  </button>
+                </div>
+
+                {activeAlerts.length === 0 ? (
+                  <div className="bg-white rounded-2xl p-5 border border-cream-300 text-center space-y-2.5">
+                    <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-forest-800 mx-auto flex items-center justify-center">
+                      <Icon name="check" className="w-6 h-6" />
+                    </div>
+                    <h3 className="font-display font-bold text-sm text-slate-900">All Family Members Safe</h3>
+                    <p className="text-xs text-slate-500">
+                      No active SOS QR tag scans or missed check-in alerts right now.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setActiveModal('stranger')}
+                      className="px-4 py-2 rounded-xl bg-forest-800 text-white text-xs font-bold"
+                    >
+                      Launch Anonymous Stranger Web Portal
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {activeAlerts.map(alert => (
+                      <div key={alert.id} className="bg-white rounded-2xl p-4 border-2 border-rose-200 shadow-sm space-y-3">
+                        <div className="bg-rose-50 border border-rose-200 rounded-xl p-3">
+                          <div className="flex items-center gap-1.5 text-rose-700 font-extrabold text-xs">
+                            <Icon name="sos" className="w-4 h-4 shrink-0" />
+                            <span>
+                              ALERT: Scan on {alert.memberName}'s {alert.category} Pouch ({alert.pouchId})
+                            </span>
+                          </div>
+                          <p className="text-xs font-bold text-slate-900 mt-1">
+                            Reason reported: <span className="text-rose-700">{alert.reason}</span>
+                          </p>
+                          <p className="text-[11px] text-slate-500 mt-0.5">{alert.reportedAgo}</p>
+                          {alert.note && (
+                            <p className="text-[11px] text-slate-700 bg-white/80 rounded-lg p-2 mt-2 border border-rose-100">
+                              "{alert.note}"
+                            </p>
+                          )}
+                        </div>
+
+                        {/* Approximate Safe Zone Map */}
+                        <div>
+                          <p className="text-[11px] font-bold text-slate-700 mb-1.5">
+                            Location Area • Safe approximate zone indicator
+                          </p>
+                          <div className="relative h-28 rounded-xl bg-emerald-50 border border-emerald-200 overflow-hidden flex items-center justify-center">
+                            <div
+                              className="absolute inset-0 opacity-30"
+                              style={{
+                                backgroundImage:
+                                  'linear-gradient(to right, #94a3b8 1px, transparent 1px), linear-gradient(to bottom, #94a3b8 1px, transparent 1px)',
+                                backgroundSize: '22px 22px'
+                              }}
+                            />
+                            <div className="w-20 h-20 rounded-full bg-emerald-500/20 border border-emerald-500 animate-pulse-ring absolute" />
+                            <div className="w-16 h-16 rounded-full bg-emerald-500/25 border border-emerald-600/50 flex items-center justify-center relative z-10">
+                              <div className="w-8 h-8 rounded-full bg-forest-800 text-white flex items-center justify-center shadow">
+                                <Icon name="pin" className="w-4 h-4" />
+                              </div>
+                            </div>
+                            <span className="absolute bottom-2 left-2 right-2 text-center bg-white/90 backdrop-blur px-2 py-1 rounded-lg text-[10px] font-bold text-slate-700 shadow-sm">
+                              {alert.zone}
+                            </span>
+                          </div>
+                        </div>
+
+                        {alert.coordinated && (
+                          <div className="px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-800">
+                            ✓ Circle Coordination Active — Family notified you are responding.
+                          </div>
+                        )}
+
+                        <div className="space-y-2 pt-1">
+                          <button
+                            type="button"
+                            onClick={() => triggerToast(`Connecting secure callback for ${alert.memberName}...`)}
+                            className="w-full py-2.5 rounded-xl bg-forest-800 hover:bg-forest-700 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm"
+                          >
+                            <Icon name="phone" className="w-4 h-4" />
+                            <span>Respond / Call</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleCoordinateAlert(alert.id)}
+                            className="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm"
+                          >
+                            <span>Coordinate Help with Circle</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleResolveAlert(alert.id)}
+                            className="w-full py-2.5 rounded-xl bg-cream-100 hover:bg-cream-200 text-slate-800 border border-cream-300 text-xs font-bold"
+                          >
+                            Acknowledge & Mark Safe
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Stranger Portal Info Card */}
+                <div className="bg-forest-900 text-white rounded-2xl p-4 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] uppercase tracking-wider font-extrabold text-emerald-300">
+                      Core Flow 3 • Privacy-First
+                    </span>
+                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-emerald-200">
+                      No App Required
+                    </span>
+                  </div>
+                  <h3 className="font-display font-bold text-sm">
+                    Anonymous Stranger Web Scan Portal
+                  </h3>
+                  <p className="text-[11px] text-emerald-100/85 leading-relaxed">
+                    When a passerby scans a LifePocket QR tag, zero personal names, home addresses, or live GPS trails are revealed.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setActiveModal('stranger')}
+                    className="w-full py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-forest-900 font-extrabold text-xs transition"
+                  >
+                    Launch Anonymous Stranger Web Portal
+                  </button>
+                </div>
+              </>
+            )}
+
+            {/* ==================== TAB 3: KITS ==================== */}
+            {activeTab === 'kits' && (
+              <>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h2 className="font-display font-extrabold text-sm text-slate-900">
+                      My LifePockets & Shop
+                    </h2>
+                    <p className="text-[11px] text-slate-500">
+                      {appData.kits.length} Active Kits Linked • Manage supplies & QR tags
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveModal('activatePouch')}
+                    className="px-3 py-1.5 rounded-xl bg-forest-800 text-white text-[11px] font-bold flex items-center gap-1 shadow-sm"
+                  >
+                    <Icon name="plus" className="w-3.5 h-3.5" />
+                    <span>Scan QR</span>
+                  </button>
+                </div>
+
+                {/* Sub-tabs */}
+                <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-cream-200">
+                  <button
+                    type="button"
+                    onClick={() => setKitsSubTab('pouches')}
+                    className={`py-2 rounded-xl text-xs font-bold transition ${
+                      kitsSubTab === 'pouches' ? 'bg-white text-forest-900 shadow-sm' : 'text-slate-600'
+                    }`}
+                  >
+                    My LifePockets ({appData.kits.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setKitsSubTab('shop')}
+                    className={`py-2 rounded-xl text-xs font-bold transition ${
+                      kitsSubTab === 'shop' ? 'bg-white text-forest-900 shadow-sm' : 'text-slate-600'
+                    }`}
+                  >
+                    Shop & Refills
+                  </button>
+                </div>
+
+                {kitsSubTab === 'pouches' ? (
+                  <div className="space-y-2.5">
+                    {appData.kits.map(kit => {
+                      const isExpanded = expandedKitId === kit.id;
+                      return (
+                        <div key={kit.id} className="bg-white rounded-2xl border border-cream-300 shadow-sm overflow-hidden">
+                          <button
+                            type="button"
+                            onClick={() => setExpandedKitId(isExpanded ? null : kit.id)}
+                            className="w-full p-3.5 flex items-center justify-between gap-2.5 text-left"
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div className="w-11 h-11 rounded-2xl bg-cream-100 border border-cream-300 flex items-center justify-center text-xl shrink-0">
+                                {kit.emoji}
+                              </div>
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <span className="font-display font-bold text-xs text-slate-900">
+                                    {kit.category} Pouch ({kit.ownerName})
+                                  </span>
+                                  <span
+                                    className={`px-1.5 py-0.5 rounded text-[9px] font-extrabold ${
+                                      kit.qrActive
+                                        ? 'bg-emerald-100 text-forest-800'
+                                        : 'bg-rose-100 text-rose-700'
+                                    }`}
+                                  >
+                                    {kit.qrActive ? `QR ACTIVE • ${kit.pouchId}` : 'QR REVOKED'}
+                                  </span>
+                                </div>
+                                <p className="text-[11px] text-slate-500 truncate mt-0.5">{kit.summary}</p>
+                              </div>
+                            </div>
+                            <Icon
+                              name="chevron"
+                              className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${
+                                isExpanded ? 'rotate-180' : ''
+                              }`}
+                            />
+                          </button>
+
+                          {isExpanded && (
+                            <div className="px-3.5 pb-3.5 pt-2 border-t border-cream-200 bg-cream-50/70 space-y-2.5">
+                              <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+                                Supply & Module Checklist
+                              </p>
+                              <div className="space-y-1.5">
+                                {kit.modules.map(mod => (
+                                  <button
+                                    key={mod.id}
+                                    type="button"
+                                    onClick={() => handleToggleModule(kit.id, mod.id)}
+                                    className="w-full flex items-center justify-between p-2 rounded-xl bg-white border border-cream-300 text-left"
+                                  >
+                                    <div className="flex items-center gap-2 min-w-0">
+                                      <span
+                                        className={`w-4 h-4 rounded-md flex items-center justify-center border ${
+                                          mod.checked
+                                            ? 'bg-forest-800 border-forest-800 text-white'
+                                            : 'border-slate-300 bg-white'
+                                        }`}
+                                      >
+                                        {mod.checked && <Icon name="check" className="w-3 h-3" />}
+                                      </span>
+                                      <span
+                                        className={`text-xs truncate ${
+                                          mod.checked ? 'text-slate-800 font-medium' : 'text-slate-500'
+                                        }`}
+                                      >
+                                        {mod.name}
+                                      </span>
+                                    </div>
+                                    <span
+                                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
+                                        mod.warning
+                                          ? 'bg-amber-100 text-amber-800'
+                                          : 'bg-emerald-50 text-forest-800'
+                                      }`}
+                                    >
+                                      {mod.status}
+                                    </span>
+                                  </button>
+                                ))}
+                              </div>
+
+                              <div className="flex items-center gap-2 pt-1">
+                                <button
+                                  type="button"
+                                  onClick={() => handleToggleQrStatus(kit.id)}
+                                  className={`flex-1 py-2 rounded-xl text-xs font-bold border transition ${
+                                    kit.qrActive
+                                      ? 'bg-white border-rose-200 text-rose-700 hover:bg-rose-50'
+                                      : 'bg-forest-800 border-forest-800 text-white'
+                                  }`}
+                                >
+                                  {kit.qrActive ? 'Revoke QR Tag' : 'Activate QR Tag'}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setKitsSubTab('shop')}
+                                  className="flex-1 py-2 rounded-xl bg-amber-100 text-amber-900 font-bold text-xs hover:bg-amber-200 transition"
+                                >
+                                  Order Refill Pack
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+
+                    <button
+                      type="button"
+                      onClick={() => setActiveModal('activatePouch')}
+                      className="w-full py-3 rounded-2xl border-2 border-dashed border-forest-600/40 bg-white/70 hover:bg-white text-forest-800 font-bold text-xs flex items-center justify-center gap-2 transition"
+                    >
+                      <Icon name="plus" className="w-4 h-4" />
+                      <span>Add / Activate New Pouch (Scan QR)</span>
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-2.5">
+                    {SHOP_PRODUCTS.map(prod => (
+                      <div
+                        key={prod.id}
+                        className="bg-white rounded-2xl p-3.5 border border-cream-300 shadow-sm flex items-center justify-between gap-3"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-12 h-12 rounded-2xl bg-cream-100 flex items-center justify-center text-2xl shrink-0">
+                            {prod.emoji}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="font-display font-bold text-xs text-slate-900">{prod.name}</p>
+                            <p className="text-[11px] text-slate-500 line-clamp-2 mt-0.5">{prod.desc}</p>
+                            <p className="font-display font-extrabold text-sm text-forest-800 mt-1">
+                              ₱{prod.price.toLocaleString()}
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedProduct(prod);
+                            setActiveModal('checkout');
+                          }}
+                          className="px-3 py-2 rounded-xl bg-forest-800 hover:bg-forest-700 text-white text-xs font-bold shrink-0"
+                        >
+                          Order
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+
+            {/* ==================== TAB 4: PLAN ==================== */}
+            {activeTab === 'plan' && (
+              <>
+                <div>
+                  <h2 className="font-display font-extrabold text-sm text-slate-900">
+                    Emergency Plan & Check-Ins
+                  </h2>
+                  <p className="text-[11px] text-slate-500">
+                    Scheduled commute timers, offline rally points & privacy controls
+                  </p>
+                </div>
+
+                {/* Safe Arrival Scheduled Timer Card */}
+                <div className="bg-white rounded-2xl p-4 border border-cream-300 shadow-sm space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <div className="w-8 h-8 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center">
+                        <Icon name="clock" className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <h3 className="font-display font-bold text-xs text-slate-900">
+                          Safe Arrival Scheduled Timer
+                        </h3>
+                        <p className="text-[10px] text-slate-500">Jemimah • Commute / Night-Shift Monitor</p>
+                      </div>
+                    </div>
+                    <span className="font-mono font-extrabold text-base text-forest-800 bg-forest-50 px-2.5 py-1 rounded-xl border border-forest-200">
+                      {formatTimer(timerSeconds)}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setTimerRunning(prev => !prev)}
+                      className="py-2 rounded-xl bg-cream-100 hover:bg-cream-200 text-slate-800 font-bold text-[11px]"
+                    >
+                      {timerRunning ? 'Pause' : 'Resume'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTimerSeconds(30 * 60);
+                        setTimerRunning(false);
+                        triggerToast('Safe Arrival confirmed! Circle notified.');
+                      }}
+                      className="py-2 rounded-xl bg-forest-800 text-white font-bold text-[11px]"
+                    >
+                      Check-In Arrived
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleTriggerMissedTimerAlert}
+                      className="py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold text-[11px]"
+                    >
+                      Test Missed Alert
+                    </button>
+                  </div>
+                </div>
+
+                {/* Offline Family Emergency Plan */}
+                <div className="bg-white rounded-2xl p-4 border border-cream-300 shadow-sm space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-display font-bold text-xs text-slate-900">
+                      Offline Family Emergency Plan
+                    </h3>
+                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-forest-800 font-bold">
+                      Cached Offline
+                    </span>
+                  </div>
+                  <div className="p-3 rounded-xl bg-cream-50 border border-cream-200 text-xs space-y-1">
+                    <p className="font-bold text-slate-800">Primary Meeting Point:</p>
+                    <p className="text-slate-600 text-[11px]">
+                      Kapitolyo Barangay Hall Open Grounds, Pasig City
+                    </p>
+                    <p className="font-bold text-slate-800 pt-1">PH Emergency Hotlines:</p>
+                    <p className="text-slate-600 text-[11px]">
+                      National Emergency: <strong>911</strong> • Red Cross: <strong>143</strong> • MMDA: <strong>136</strong>
+                    </p>
+                  </div>
+                </div>
+
+                {/* Check-In History */}
+                <div className="bg-white rounded-2xl p-4 border border-cream-300 shadow-sm space-y-2">
+                  <h3 className="font-display font-bold text-xs text-slate-900">Check-In History</h3>
+                  <div className="space-y-1.5 max-h-36 overflow-y-auto">
+                    {appData.checkInHistory.map(item => (
+                      <div
+                        key={item.id}
+                        className="flex items-center justify-between p-2 rounded-xl bg-cream-50 text-xs"
+                      >
+                        <div>
+                          <span className="font-bold text-slate-900">{item.memberName}</span>
+                          <span className="text-slate-500"> — {item.detail}</span>
+                        </div>
+                        <span className="text-[10px] font-mono text-slate-500 shrink-0">{item.time}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Privacy & Security Gateway */}
+                <div className="bg-white rounded-2xl p-4 border border-cream-300 shadow-sm space-y-2.5">
+                  <div className="flex items-center gap-2">
+                    <Icon name="lock" className="w-4 h-4 text-forest-800" />
+                    <h3 className="font-display font-bold text-xs text-slate-900">
+                      Privacy & Security Gateway
+                    </h3>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 text-[11px]">
+                    {[
+                      { key: 'noPublicLocation', label: 'No public identity/location' },
+                      { key: 'rateLimits', label: 'QR scan rate limits' },
+                      { key: 'revocableTags', label: 'Revocable QR tags' },
+                      { key: 'encryptedStorage', label: 'Encrypted data storage' }
+                    ].map(rule => (
+                      <button
+                        key={rule.key}
+                        type="button"
+                        onClick={() =>
+                          setAppData(prev => ({
+                            ...prev,
+                            privacy: { ...prev.privacy, [rule.key]: !prev.privacy[rule.key] }
+                          }))
+                        }
+                        className={`p-2.5 rounded-xl border text-left font-semibold transition ${
+                          appData.privacy[rule.key]
+                            ? 'bg-forest-50 border-forest-200 text-forest-900'
+                            : 'bg-cream-50 border-cream-300 text-slate-400'
+                        }`}
+                      >
+                        {appData.privacy[rule.key] ? '✓ ' : '○ '}
+                        {rule.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleResetDemo}
+                    className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold mt-2"
+                  >
+                    Reset Demo Data to Default
+                  </button>
+                </div>
+              </>
+            )}
+          </main>
+
+          {/* Global Bottom Tab Bar */}
+          <nav className="bg-white border-t border-cream-300 px-2 py-2 grid grid-cols-4 shrink-0">
+            {[
+              { id: 'circle', label: 'Circle', icon: 'home' },
+              { id: 'sos', label: 'SOS', icon: 'sos', badge: activeAlerts.length },
+              { id: 'kits', label: 'Kits', icon: 'kit' },
+              { id: 'plan', label: 'Plan', icon: 'plan' }
+            ].map(tab => {
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`relative flex flex-col items-center justify-center py-1.5 rounded-2xl transition ${
+                    isActive ? 'bg-forest-50 text-forest-800 font-extrabold' : 'text-slate-500 font-medium'
+                  }`}
+                >
+                  <Icon name={tab.icon} className="w-5 h-5" />
+                  <span className="text-[11px] mt-0.5">{tab.label}</span>
+                  {tab.badge > 0 && (
+                    <span className="absolute top-1 right-5 w-4 h-4 rounded-full bg-rose-600 text-white text-[9px] font-extrabold flex items-center justify-center">
+                      {tab.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* ==================== MODALS OVERLAY ==================== */}
+          {activeModal && (
+            <div
+              onClick={() => setActiveModal(null)}
+              className="absolute inset-0 bg-slate-950/60 backdrop-blur-[1px] z-40 flex items-end sm:items-center justify-center p-3"
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="w-full max-w-[395px] max-h-[88%] bg-cream-50 rounded-3xl shadow-2xl border border-cream-300 overflow-hidden flex flex-col"
+              >
+                {activeModal === 'profile' && selectedMember && (
+                  <MemberProfileModal
+                    member={selectedMember}
+                    linkedKits={appData.kits.filter(k => k.ownerId === selectedMember.id)}
+                    categories={appData.categories}
+                    onAddCategory={handleAddCategory}
+                    onDeleteCategory={handleDeleteCategory}
+                    initialEdit={startInEditMode}
+                    onSave={handleSaveMember}
+                    onRemove={() => handleRequestRemoveMember(selectedMember)}
+                    isConfirmingRemove={pendingDeleteId === selectedMember.id}
+                    onClose={() => setActiveModal(null)}
+                  />
+                )}
+
+                {activeModal === 'addMember' && (
+                  <AddMemberModal
+                    categories={appData.categories}
+                    onAddCategory={handleAddCategory}
+                    onDeleteCategory={handleDeleteCategory}
+                    onAdd={handleAddMember}
+                    onClose={() => setActiveModal(null)}
+                  />
+                )}
+
+                {activeModal === 'checkin' && (
+                  <SendCheckInModal
+                    members={appData.members}
+                    onSend={handleSendCheckIn}
+                    onClose={() => setActiveModal(null)}
+                  />
+                )}
+
+                {activeModal === 'panic' && (
+                  <PanicBroadcastModal
+                    members={appData.members}
+                    onTrigger={handleTriggerPanic}
+                    onClose={() => setActiveModal(null)}
+                  />
+                )}
+
+                {activeModal === 'meeting' && (
+                  <MeetingPointModal onClose={() => setActiveModal(null)} />
+                )}
+
+                {activeModal === 'stranger' && (
+                  <StrangerPortalModal
+                    kits={appData.kits}
+                    onSubmit={handleStrangerSubmit}
+                    onClose={() => setActiveModal(null)}
+                  />
+                )}
+
+                {activeModal === 'activatePouch' && (
+                  <ActivatePouchModal
+                    members={appData.members}
+                    categories={appData.categories}
+                    onAddCategory={handleAddCategory}
+                    onDeleteCategory={handleDeleteCategory}
+                    onActivate={handleActivateNewPouch}
+                    onClose={() => setActiveModal(null)}
+                  />
+                )}
+
+                {activeModal === 'checkout' && selectedProduct && (
+                  <ShopCheckoutModal
+                    product={selectedProduct}
+                    onComplete={(msg) => {
+                      setActiveModal(null);
+                      triggerToast(msg);
+                    }}
+                    onClose={() => setActiveModal(null)}
+                  />
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    /* ==================== MODAL COMPONENTS ==================== */
+
+    function MemberProfileModal({
+      member,
+      linkedKits,
+      categories,
+      onAddCategory,
+      onDeleteCategory,
+      initialEdit,
+      onSave,
+      onRemove,
+      isConfirmingRemove,
+      onClose
+    }) {
+      const [editing, setEditing] = useState(initialEdit);
+      const [name, setName] = useState(member.name);
+      const [category, setCategory] = useState(member.category);
+      const [bloodType, setBloodType] = useState(member.bloodType || 'Unknown');
+      const [allergies, setAllergies] = useState(member.allergies || 'None');
+      const [contact, setContact] = useState(member.contact || '');
+      const [notes, setNotes] = useState(member.notes || '');
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        if (!name.trim()) return;
+        onSave({
+          ...member,
+          name: name.trim(),
+          category,
+          bloodType: bloodType || 'Unknown',
+          allergies: allergies.trim() || 'None',
+          contact: contact.trim(),
+          notes: notes.trim()
+        });
+      };
+
+      return (
+        <div className="p-5 space-y-4 overflow-y-auto">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <span className="text-2xl">{member.emoji}</span>
+              <div>
+                <h3 className="font-display font-extrabold text-base text-slate-900">
+                  {editing ? 'Edit Family Member' : `${member.name}'s Emergency Profile`}
+                </h3>
+                <p className="text-[11px] text-slate-500">Encrypted Private Circle Record</p>
+              </div>
+            </div>
+            <button type="button" onClick={onClose} className="p-1.5 rounded-full bg-cream-200 text-slate-600">
+              <Icon name="x" className="w-4 h-4" />
+            </button>
+          </div>
+
+          {!editing ? (
+            <div className="space-y-3 text-xs">
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="p-3 rounded-2xl bg-white border border-cream-300">
+                  <p className="text-[10px] font-bold text-slate-400 uppercase">Kit Category</p>
+                  <p className="font-extrabold text-forest-800 mt-0.5">{member.category} Kit</p>
+                </div>
+                <div className="p-3 rounded-2xl bg-white border border-cream-300">
+                  <p className="text-[10px] font-bold text-slate-400 uppercase">Blood Type</p>
+                  <p className="font-extrabold text-rose-700 mt-0.5">{member.bloodType || 'Unknown'}</p>
+                </div>
+              </div>
+
+              <div className="p-3 rounded-2xl bg-white border border-cream-300 space-y-2">
+                <div>
+                  <p className="text-[10px] font-bold text-slate-400 uppercase">Allergies & Critical Info</p>
+                  <p className="font-bold text-slate-900 mt-0.5">{member.allergies || 'None'}</p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold text-slate-400 uppercase">Preset Trusted Contact</p>
+                  <p className="font-bold text-slate-900 mt-0.5">{member.contact}</p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold text-slate-400 uppercase">Emergency Notes</p>
+                  <p className="text-slate-600 mt-0.5">{member.notes}</p>
+                </div>
+              </div>
+
+              <div className="p-3 rounded-2xl bg-forest-50 border border-forest-200">
+                <p className="text-[10px] font-bold text-forest-800 uppercase mb-1">
+                  Linked LifePocket Pouches ({linkedKits.length})
+                </p>
+                {linkedKits.length === 0 ? (
+                  <p className="text-[11px] text-slate-500">No physical pouch linked yet.</p>
+                ) : (
+                  linkedKits.map(k => (
+                    <p key={k.id} className="text-[11px] font-bold text-slate-800">
+                      • {k.category} Pouch ({k.pouchId}) — {k.qrActive ? 'QR Active' : 'QR Revoked'}
+                    </p>
+                  ))
+                )}
+              </div>
+
+              <div className="flex items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setEditing(true)}
+                  className="flex-1 py-2.5 rounded-xl bg-forest-800 text-white font-bold flex items-center justify-center gap-1.5"
+                >
+                  <Icon name="edit" className="w-3.5 h-3.5" />
+                  <span>Edit Name & Details</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={onRemove}
+                  className={`px-3.5 py-2.5 rounded-xl font-bold flex items-center gap-1 ${
+                    isConfirmingRemove ? 'bg-rose-600 text-white' : 'bg-rose-100 text-rose-700'
+                  }`}
+                >
+                  <Icon name="trash" className="w-3.5 h-3.5" />
+                  <span>{isConfirmingRemove ? 'Confirm?' : 'Remove'}</span>
+                </button>
+              </div>
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-3 text-xs">
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">Member Name</label>
+                <input
+                  type="text"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="w-full p-2.5 rounded-xl bg-white border border-cream-300 font-bold text-slate-900"
+                />
+              </div>
+
+              <CategoryDropdown
+                categories={categories}
+                value={category}
+                onChange={setCategory}
+                onAddCategory={onAddCategory}
+                onDeleteCategory={onDeleteCategory}
+              />
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Blood Type</label>
+                  <select
+                    value={bloodType}
+                    onChange={(e) => setBloodType(e.target.value)}
+                    className="w-full p-2.5 rounded-xl bg-white border border-cream-300 font-bold text-slate-800"
+                  >
+                    {BLOOD_TYPE_OPTIONS.map(bt => (
+                      <option key={bt} value={bt}>{bt}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Trusted Contact</label>
+                  <input
+                    type="text"
+                    value={contact}
+                    onChange={(e) => setContact(e.target.value)}
+                    className="w-full p-2.5 rounded-xl bg-white border border-cream-300 text-slate-800"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">Allergies / Critical Info</label>
+                <input
+                  type="text"
+                  value={allergies}
+                  onChange={(e) => setAllergies(e.target.value)}
+                  className="w-full p-2.5 rounded-xl bg-white border border-cream-300 text-slate-800"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">Emergency Notes</label>
+                <textarea
+                  rows="2"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  className="w-full p-2.5 rounded-xl bg-white border border-cream-300 text-slate-800"
+                />
+              </div>
+
+              <div className="flex items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setEditing(false)}
+                  className="flex-1 py-2.5 rounded-xl bg-cream-200 text-slate-700 font-bold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="flex-1 py-2.5 rounded-xl bg-forest-800 text-white font-bold shadow"
+                >
+                  Save Changes
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+      );
+    }
+
+    function AddMemberModal({ categories, onAddCategory, onDeleteCategory, onAdd, onClose }) {
+      const [name, setName] = useState('');
+      const [category, setCategory] = useState(categories[0] || 'Work');
+      const [bloodType, setBloodType] = useState('Unknown');
+      const [allergies, setAllergies] = useState('None');
+      const [contact, setContact] = useState('+63 917 555 0105');
+      const [notes, setNotes] = useState('');
+      const [autoLinkPouch, setAutoLinkPouch] = useState(true);
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        if (!name.trim()) return;
+        onAdd({ name, category, bloodType, allergies, contact, notes, autoLinkPouch });
+      };
+
+      return (
+        <div className="p-5 space-y-3.5 overflow-y-auto">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="font-display font-extrabold text-base text-slate-900">Add Family Member</h3>
+              <p className="text-[11px] text-slate-500">Consent-based private Family Circle</p>
+            </div>
+            <button type="button" onClick={onClose} className="p-1.5 rounded-full bg-cream-200 text-slate-600">
+              <Icon name="x" className="w-4 h-4" />
+            </button>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-3 text-xs">
+            <div>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">Name *</label>
+              <input
+                type="text"
+                required
+                placeholder="e.g., Ate Maya, Tito Jun, Baby Theo"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="w-full p-2.5 rounded-xl bg-white border border-cream-300 font-bold text-slate-900"
+              />
+            </div>
+
+            <CategoryDropdown
+              categories={categories}
+              value={category}
+              onChange={setCategory}
+              onAddCategory={onAddCategory}
+              onDeleteCategory={onDeleteCategory}
+            />
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">Blood Type</label>
+                <select
+                  value={bloodType}
+                  onChange={(e) => setBloodType(e.target.value)}
+                  className="w-full p-2.5 rounded-xl bg-white border border-cream-300 font-bold text-slate-800"
+                >
+                  {BLOOD_TYPE_OPTIONS.map(bt => (
+                    <option key={bt} value={bt}>{bt}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">Trusted Contact</label>
+                <input
+                  type="text"
+                  value={contact}
+                  onChange={(e) => setContact(e.target.value)}
+                  className="w-full p-2.5 rounded-xl bg-white border border-cream-300 text-slate-800"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">Allergies / Critical Info</label>
+              <input
+                type="text"
+                value={allergies}
+                onChange={(e) => setAllergies(e.target.value)}
+                className="w-full p-2.5 rounded-xl bg-white border border-cream-300 text-slate-800"
+              />
+            </div>
+
+            <label className="flex items-center gap-2 p-2.5 rounded-xl bg-forest-50 border border-forest-200 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={autoLinkPouch}
+                onChange={(e) => setAutoLinkPouch(e.target.checked)}
+                className="rounded text-forest-800"
+              />
+              <span className="text-[11px] font-bold text-forest-900">
+                Auto-activate & link a new {category} QR Pouch
+              </span>
+            </label>
+
+            <button
+              type="submit"
+              className="w-full py-3 rounded-xl bg-forest-800 hover:bg-forest-700 text-white font-bold shadow"
+            >
+              Add to Family Circle
+            </button>
+          </form>
+        </div>
+      );
+    }
+
+    function SendCheckInModal({ members, onSend, onClose }) {
+      const [memberId, setMemberId] = useState(members[0]?.id || '');
+      const [statusLabel, setStatusLabel] = useState("I'm safe");
+      const [shareLocation, setShareLocation] = useState(true);
+
+      return (
+        <div className="p-5 space-y-4 overflow-y-auto">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="font-display font-extrabold text-base text-slate-900">Manual Safety Check-In</h3>
+              <p className="text-[11px] text-slate-500">Send instant status to your private circle</p>
+            </div>
+            <button type="button" onClick={onClose} className="p-1.5 rounded-full bg-cream-200 text-slate-600">
+              <Icon name="x" className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="space-y-3 text-xs">
+            <div>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">Checking in as</label>
+              <select
+                value={memberId}
+                onChange={(e) => setMemberId(e.target.value)}
+                className="w-full p-2.5 rounded-xl bg-white border border-cream-300 font-bold"
+              >
+                {members.map(m => (
+                  <option key={m.id} value={m.id}>{m.name} ({m.category} Kit)</option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-2">
+              <label className="block text-[11px] font-bold text-slate-600">Select Instant Status</label>
+              {["I'm safe", 'Heading home', 'Delayed'].map(st => (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => setStatusLabel(st)}
+                  className={`w-full p-3 rounded-xl border text-left font-bold flex items-center justify-between ${
+                    statusLabel === st
+                      ? 'bg-forest-800 text-white border-forest-800'
+                      : 'bg-white text-slate-800 border-cream-300'
+                  }`}
+                >
+                  <span>{st}</span>
+                  {statusLabel === st && <Icon name="check" className="w-4 h-4" />}
+                </button>
+              ))}
+            </div>
+
+            <label className="flex items-center gap-2 p-2.5 rounded-xl bg-white border border-cream-300 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={shareLocation}
+                onChange={(e) => setShareLocation(e.target.checked)}
+              />
+              <span className="text-[11px] font-semibold text-slate-700">
+                Attach optional one-time location ping (no continuous tracking)
+              </span>
+            </label>
+
+            <button
+              type="button"
+              onClick={() => onSend({ memberId, statusLabel, shareLocation })}
+              className="w-full py-3 rounded-xl bg-forest-800 text-white font-bold shadow"
+            >
+              Send Check-In Now
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    function PanicBroadcastModal({ members, onTrigger, onClose }) {
+      const [senderName, setSenderName] = useState(members[0]?.name || 'Mama');
+      const [note, setNote] = useState('');
+
+      return (
+        <div className="p-5 space-y-4 overflow-y-auto">
+          <div className="flex items-center justify-between">
+            <h3 className="font-display font-extrabold text-base text-rose-700">SOS Panic Broadcast</h3>
+            <button type="button" onClick={onClose} className="p-1.5 rounded-full bg-cream-200 text-slate-600">
+              <Icon name="x" className="w-4 h-4" />
+            </button>
+          </div>
+
+          <p className="text-xs text-slate-600">
+            This immediately sends a high-priority push notification and approximate safe zone alert to everyone in your Family Circle.
+          </p>
+
+          <div className="space-y-3 text-xs">
+            <div>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">Member Triggering SOS</label>
+              <select
+                value={senderName}
+                onChange={(e) => setSenderName(e.target.value)}
+                className="w-full p-2.5 rounded-xl bg-white border border-cream-300 font-bold"
+              >
+                {members.map(m => (
+                  <option key={m.id} value={m.name}>{m.name}</option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">Quick Situation Note (Optional)</label>
+              <input
+                type="text"
+                placeholder="e.g., Need immediate pickup at MRT station"
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                className="w-full p-2.5 rounded-xl bg-white border border-cream-300"
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={() => onTrigger(senderName, note)}
+              className="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold shadow"
+            >
+              Broadcast Emergency SOS Now
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    function MeetingPointModal({ onClose }) {
+      return (
+        <div className="p-5 space-y-4 overflow-y-auto">
+          <div className="flex items-center justify-between">
+            <h3 className="font-display font-extrabold text-base text-slate-900">Shared Meeting Points</h3>
+            <button type="button" onClick={onClose} className="p-1.5 rounded-full bg-cream-200 text-slate-600">
+              <Icon name="x" className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="space-y-2.5 text-xs">
+            <div className="p-3.5 rounded-2xl bg-white border border-cream-300 space-y-1">
+              <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-forest-800 text-[10px] font-bold">
+                Primary Rally Point (Offline Ready)
+              </span>
+              <p className="font-bold text-slate-900 pt-1">Kapitolyo Barangay Hall Open Grounds</p>
+              <p className="text-slate-500 text-[11px]">Santa Clara St, Brgy. Kapitolyo, Pasig City</p>
+            </div>
+
+            <div className="p-3.5 rounded-2xl bg-white border border-cream-300 space-y-1">
+              <span className="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[10px] font-bold">
+                Secondary Evacuation Point
+              </span>
+              <p className="font-bold text-slate-900 pt-1">Capitol Commons Park Open Field</p>
+              <p className="text-slate-500 text-[11px]">Meralco Ave cor. Shaw Blvd, Pasig City</p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-full py-2.5 rounded-xl bg-forest-800 text-white text-xs font-bold"
+          >
+            Done
+          </button>
+        </div>
+      );
+    }
+
+    function StrangerPortalModal({ kits, onSubmit, onClose }) {
+      const [kitId, setKitId] = useState(kits[0]?.id || '');
+      const [requestType, setRequestType] = useState('Medical');
+      const [note, setNote] = useState('');
+
+      const selectedKit = kits.find(k => k.id === kitId) || kits[0];
+
+      return (
+        <div className="p-5 space-y-3.5 overflow-y-auto">
+          <div className="flex items-center justify-between">
+            <div>
+              <span className="text-[10px] font-extrabold uppercase tracking-wider text-amber-700">
+                Public Web Portal • No App Needed
+              </span>
+              <h3 className="font-display font-extrabold text-base text-slate-900">
+                Stranger Scans QR Tag
+              </h3>
+            </div>
+            <button type="button" onClick={onClose} className="p-1.5 rounded-full bg-cream-200 text-slate-600">
+              <Icon name="x" className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="p-3 rounded-2xl bg-forest-900 text-white text-xs space-y-1">
+            <p className="font-bold text-emerald-300">Privacy Shield Active</p>
+            <p className="text-[11px] text-emerald-100/85">
+              Zero personal names, phone numbers, or home addresses are shown to the passerby.
+            </p>
+          </div>
+
+          <div className="space-y-3 text-xs">
+            <div>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">Select Scanned Pouch Tag</label>
+              <select
+                value={kitId}
+                onChange={(e) => setKitId(e.target.value)}
+                className="w-full p-2.5 rounded-xl bg-white border border-cream-300 font-bold"
+              >
+                {kits.map(k => (
+                  <option key={k.id} value={k.id}>
+                    {k.pouchId} — {k.category} Pouch ({k.ownerName}) {k.qrActive ? '' : '[REVOKED]'}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1.5">Choose Request Type</label>
+              <div className="grid grid-cols-2 gap-2">
+                {['Medical', 'Lost Pouch', 'Call Family', 'Other'].map(req => (
+                  <button
+                    key={req}
+                    type="button"
+                    onClick={() => setRequestType(req)}
+                    className={`py-2.5 px-3 rounded-xl font-bold border text-center transition ${
+                      requestType === req
+                        ? 'bg-amber-600 text-white border-amber-600 shadow-sm'
+                        : 'bg-white text-slate-800 border-cream-300'
+                    }`}
+                  >
+                    {req}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">Optional Note for Family</label>
+              <input
+                type="text"
+                placeholder="e.g., Found pouch near school gate / Clinic nurse assisting"
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                className="w-full p-2.5 rounded-xl bg-white border border-cream-300"
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={() => onSubmit({ kitId: selectedKit?.id, requestType, note })}
+              className="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold shadow"
+            >
+              Submit Request & Notify Family Circle
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    function ActivatePouchModal({
+      members,
+      categories,
+      onAddCategory,
+      onDeleteCategory,
+      onActivate,
+      onClose
+    }) {
+      const [memberId, setMemberId] = useState(members[0]?.id || '');
+      const [category, setCategory] = useState(categories[0] || 'Night Shift');
+      const [bloodType, setBloodType] = useState('Unknown');
+      const [pouchId] = useState(() => 'LP-' + Math.floor(1000 + Math.random() * 8999));
+
+      return (
+        <div className="p-5 space-y-3.5 overflow-y-auto">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="font-display font-extrabold text-base text-slate-900">Activate LifePocket Pouch</h3>
+              <p className="text-[11px] text-slate-500">Link physical QR tag to family member</p>
+            </div>
+            <button type="button" onClick={onClose} className="p-1.5 rounded-full bg-cream-200 text-slate-600">
+              <Icon name="x" className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="bg-slate-900 rounded-2xl p-3.5 text-center text-white">
+            <div className="w-16 h-16 mx-auto border-2 border-emerald-400 rounded-2xl flex items-center justify-center bg-white/5 text-emerald-300">
+              <Icon name="qr" className="w-8 h-8" />
+            </div>
+            <p className="text-[11px] text-emerald-300 mt-2 font-mono font-bold">Detected Tag ID: {pouchId}</p>
+          </div>
+
+          <CategoryDropdown
+            categories={categories}
+            value={category}
+            onChange={setCategory}
+            onAddCategory={onAddCategory}
+            onDeleteCategory={onDeleteCategory}
+            label="Pouch Category"
+          />
+
+          <div className="grid grid-cols-2 gap-2.5 text-xs">
+            <div>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">Assign to Member</label>
+              <select
+                value={memberId}
+                onChange={(e) => setMemberId(e.target.value)}
+                className="w-full p-2.5 rounded-xl bg-white border border-cream-300 font-bold"
+              >
+                {members.map(m => (
+                  <option key={m.id} value={m.id}>{m.name}</option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">Blood Type</label>
+              <select
+                value={bloodType}
+                onChange={(e) => setBloodType(e.target.value)}
+                className="w-full p-2.5 rounded-xl bg-white border border-cream-300 font-bold text-slate-800"
+              >
+                {BLOOD_TYPE_OPTIONS.map(bt => (
+                  <option key={bt} value={bt}>{bt}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onActivate({ memberId, category, pouchId, bloodType })}
+            className="w-full py-3 rounded-xl bg-forest-800 hover:bg-forest-700 text-white font-bold text-xs shadow"
+          >
+            Link Pouch & Activate QR Tag
+          </button>
+        </div>
+      );
+    }
+
+    function ShopCheckoutModal({ product, onComplete, onClose }) {
+      const [embroidery, setEmbroidery] = useState('');
+      const [paymentMethod, setPaymentMethod] = useState('GCash');
+
+      return (
+        <div className="p-5 space-y-3.5 overflow-y-auto">
+          <div className="flex items-center justify-between">
+            <h3 className="font-display font-extrabold text-base text-slate-900">LifePocket PH Checkout</h3>
+            <button type="button" onClick={onClose} className="p-1.5 rounded-full bg-cream-200 text-slate-600">
+              <Icon name="x" className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="p-3.5 rounded-2xl bg-white border border-cream-300 flex items-center justify-between">
+            <div>
+              <p className="font-bold text-xs text-slate-900">{product.name}</p>
+              <p className="text-[11px] text-slate-500">{product.category} Edition</p>
+            </div>
+            <p className="font-display font-extrabold text-base text-forest-800">
+              ₱{product.price.toLocaleString()}
+            </p>
+          </div>
+
+          <div className="space-y-3 text-xs">
+            <div>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                Custom Embroidery Name / Gift Note (Optional)
+              </label>
+              <input
+                type="text"
+                placeholder="e.g., Lolo Bert / Ben - Grade 5"
+                value={embroidery}
+                onChange={(e) => setEmbroidery(e.target.value)}
+                className="w-full p-2.5 rounded-xl bg-white border border-cream-300"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">Payment Method</label>
+              <div className="grid grid-cols-3 gap-2">
+                {['GCash', 'Maya', 'Card'].map(pm => (
+                  <button
+                    key={pm}
+                    type="button"
+                    onClick={() => setPaymentMethod(pm)}
+                    className={`py-2 rounded-xl font-bold border ${
+                      paymentMethod === pm
+                        ? 'bg-forest-800 text-white border-forest-800'
+                        : 'bg-white text-slate-700 border-cream-300'
+                    }`}
+                  >
+                    {pm}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() =>
+                onComplete(
+                  `Order confirmed via ${paymentMethod}: ${product.name} (₱${product.price.toLocaleString()})!`
+                )
+              }
+              className="w-full py-3 rounded-xl bg-forest-800 hover:bg-forest-700 text-white font-bold shadow"
+            >
+              Submit Order • ₱{product.price.toLocaleString()}
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
